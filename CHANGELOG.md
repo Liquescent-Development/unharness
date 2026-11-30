@@ -2,6 +2,24 @@
 
 What changed in each release of unharness. The section for a version is also the notes of its GitHub release.
 
+## 0.12.0 - 2026-11-30
+
+### Added
+
+- Open `/status` (also `/usage`) to see the current session, token counts, cost, and context usage together. The overlay shows account details and rate limits where available, including Antigravity's per-model-group quotas and pi's own session counts. See [Status](https://github.com/Liquescent-Development/unharness/blob/main/docs/tui.md#status).
+- When the sandbox blocks a path, the TUI offers to grant access and retry. Choose access for this run, this project, or everywhere. Use `/sandbox paths` to inspect access or `/sandbox allow` and `/sandbox allow-read` to grant it directly. See [Granting a path from the TUI](https://github.com/Liquescent-Development/unharness/blob/main/docs/sandbox.md#granting-a-path-from-the-tui).
+- The transcript marks context compaction on Claude, pi, and Codex app-server. When the harness reports what it kept, earlier turns fold away and can be reopened with `/fold`. Expand the summary to see what the model retained when the harness supplies one. Headless streams also report compaction events. See [Headless events](https://github.com/Liquescent-Development/unharness/blob/main/docs/headless.md).
+
+### Changed
+
+- Claude tool denials show the refused call and Claude's reason. Rate-limit warnings appear once per threshold as usage rises.
+
+### Fixed
+
+- pi updates context usage after compaction and on resume, and clears stale estimates when usage is unknown.
+- Transcripts, plans, and question previews can scroll past 65,535 rows.
+- Antigravity tool calls that the CLI reports as errors appear as failed calls.
+
 ## 0.11.2 - 2026-10-18
 
 ### Changed
