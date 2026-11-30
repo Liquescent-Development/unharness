@@ -342,7 +342,13 @@ bottom edge scrolls.
   `set-clipboard on`. In a [herdr](https://herdr.dev) pane it always goes
   through the terminal: herdr hands it to the client you are attached
   with, which knows better than the pane whether you are at the desktop or
-  over ssh.
+  over ssh. If your remote shell hides the herdr and SSH environment
+  variables, run `UNHARNESS_OSC52=1 unharness` to force terminal
+  copying. If you already export `PI_CLIPBOARD_OSC52=1` for pi, unharness
+  honors it when `UNHARNESS_OSC52` is unset. Use `UNHARNESS_OSC52=0` to
+  keep automatic detection regardless of pi’s setting.
+  “Copy sent to terminal” means unharness wrote the request. The
+  terminal does not acknowledge clipboard delivery.
 - A copy takes the text and leaves out what is drawn around it: block
   headers, a tool call's label and status, the count of a command's
   further lines, gutters, wrap marks, a thought's box, code block

@@ -32,31 +32,42 @@ pub struct Desktop {
     pub x11: bool,
     /// Over ssh the local tools would fill the remote machine's clipboard.
     pub remote: bool,
-    /// In a herdr pane. A pane has the environment of the herdr server,
-    /// fixed when it started, not of the client now attached, so the
-    /// variables above may describe a session the user has left. herdr
-    /// passes an OSC 52 copy to the attached client, which uses a clipboard
-    /// tool or OSC 52 as its own environment says.
+    /// A herdr pane forwards terminal copies to its attached client.
     pub herdr: bool,
 }
 
 impl Desktop {
     pub fn detect() -> Self {
-        let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+        Self::from_env(cfg!(target_os = "macos"), |name| std::env::var_os(name))
+    }
+
+    fn from_env(macos: bool, var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Self {
+        let set = |name| var(name).is_some_and(|v| !v.is_empty());
+        let enabled = |name| var(name).is_some_and(|v| v == "1");
         Desktop {
-            macos: cfg!(target_os = "macos"),
+            macos,
             wayland: set("WAYLAND_DISPLAY"),
             x11: set("DISPLAY"),
             remote: set("SSH_CONNECTION") || set("SSH_TTY"),
-            herdr: std::env::var_os("HERDR_ENV").is_some_and(|v| v == "1"),
+            herdr: enabled("HERDR_ENV") || set("HERDR_PANE_ID"),
         }
     }
 }
 
 /// The clipboard tools worth trying, best first.
 pub fn tools(desktop: Desktop) -> Vec<(&'static str, &'static [&'static str])> {
+    copy_tools(desktop, |name| std::env::var_os(name))
+}
+
+fn copy_tools(
+    desktop: Desktop,
+    var: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Vec<(&'static str, &'static [&'static str])> {
     let mut out: Vec<(&'static str, &'static [&'static str])> = Vec::new();
-    if desktop.remote || desktop.herdr {
+    let force_osc52 = var("UNHARNESS_OSC52")
+        .or_else(|| var("PI_CLIPBOARD_OSC52"))
+        .is_some_and(|value| value == "1");
+    if desktop.remote || desktop.herdr || force_osc52 {
         return out;
     }
     if desktop.macos {
@@ -427,7 +438,12 @@ mod tests {
 
     #[test]
     fn tools_follow_the_desktop_and_never_run_over_ssh() {
-        let names = |d: Desktop| tools(d).iter().map(|t| t.0).collect::<Vec<_>>();
+        let names = |d: Desktop| {
+            copy_tools(d, |_| None)
+                .iter()
+                .map(|t| t.0)
+                .collect::<Vec<_>>()
+        };
         assert!(names(Desktop::default()).is_empty());
         assert_eq!(
             names(Desktop {
@@ -467,6 +483,42 @@ mod tests {
         let mut out = Vec::new();
         assert_eq!(copy("pong", herdr, &mut out).unwrap(), Copied::Terminal);
         assert_eq!(out, b"\x1b]52;c;cG9uZw==\x07");
+    }
+
+    #[test]
+    fn mac_copy_routing_without_ssh_variables() {
+        for (name, value, terminal) in [
+            ("HERDR_ENV", "1", true),
+            ("HERDR_PANE_ID", "w1:p1", true),
+            ("UNHARNESS_OSC52", "1", true),
+            ("UNHARNESS_OSC52", "0", false),
+            ("PI_CLIPBOARD_OSC52", "1", true),
+            ("PI_CLIPBOARD_OSC52", "0", false),
+            ("HERDR_PANE_ID", "", false),
+        ] {
+            let var = |key: &str| (key == name).then(|| value.into());
+            let desktop = Desktop::from_env(true, var);
+            assert_eq!(
+                desktop.herdr,
+                name.starts_with("HERDR_") && !value.is_empty()
+            );
+            let candidates = copy_tools(desktop, var);
+            if terminal {
+                assert!(candidates.is_empty());
+            } else {
+                assert_eq!(candidates[0].0, "pbcopy");
+            }
+        }
+    }
+
+    #[test]
+    fn unharness_copy_preference_takes_precedence_over_pi() {
+        let var = |key: &str| match key {
+            "UNHARNESS_OSC52" => Some("0".into()),
+            "PI_CLIPBOARD_OSC52" => Some("1".into()),
+            _ => None,
+        };
+        assert_eq!(copy_tools(Desktop::from_env(true, var), var)[0].0, "pbcopy");
     }
 
     #[test]
