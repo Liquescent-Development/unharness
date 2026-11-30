@@ -2,6 +2,12 @@
 
 What changed in each release of unharness. The section for a version is also the notes of its GitHub release.
 
+## 0.12.2 - 2026-11-30
+
+### Fixed
+
+- Use `UNHARNESS_OSC52=1` to copy transcript selections to the viewing terminal from remote macOS shells that lack SSH markers. Unharness also recognizes herdr pane IDs and honors `PI_CLIPBOARD_OSC52=1` when its own setting is unset. The status shows when a selection was sent to the terminal and how many lines a multiline copy contained. See [Mouse, selection and clipboard](https://github.com/Liquescent-Development/unharness/blob/main/docs/tui.md#mouse-selection-and-clipboard).
+
 ## 0.12.1 - 2026-11-30
 
 ### Added

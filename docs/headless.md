@@ -71,7 +71,7 @@ change, so ignore what you do not know. Absent values are `null`.
 ### start
 
 ```json
-{"type":"start","schema":1,"version":"0.12.1","harness":"claude","policy":"ask","sandbox":"workspace-write","cwd":"/path"}
+{"type":"start","schema":1,"version":"0.12.2","harness":"claude","policy":"ask","sandbox":"workspace-write","cwd":"/path"}
 ```
 
 `policy` is the one in effect after any fallback.
