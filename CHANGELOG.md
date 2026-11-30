@@ -2,7 +2,7 @@
 
 What changed in each release of unharness. The section for a version is also the notes of its GitHub release.
 
-## 0.12.0 - 2026-11-30
+## 0.12.1 - 2026-11-30
 
 ### Added
 
