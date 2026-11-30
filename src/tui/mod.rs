@@ -378,8 +378,10 @@ async fn event_loop(
             let rows = text.lines().count().max(1);
             let message = match clipboard::copy(&text, clipboard::Desktop::detect(), &mut stdout())
             {
-                Ok(_) if rows == 1 => "Copied".to_string(),
-                Ok(_) => format!("Copied {rows} lines"),
+                Ok(clipboard::Copied::Terminal) if rows == 1 => "Copy sent to terminal".to_string(),
+                Ok(clipboard::Copied::Terminal) => format!("Sent {rows} lines to terminal"),
+                Ok(clipboard::Copied::Tool) if rows == 1 => "Copied".to_string(),
+                Ok(clipboard::Copied::Tool) => format!("Copied {rows} lines"),
                 Err(e) => format!("Not copied: {e}"),
             };
             app.flash(message);

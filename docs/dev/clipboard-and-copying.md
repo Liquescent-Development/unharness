@@ -38,6 +38,12 @@ the server and pastes its path (read from the source; the file is
 removed when that client detaches), and reading an image in a pane
 whose server env names a display the user is no longer at.
 
+Text copy also recognizes a nonempty `HERDR_PANE_ID` and the explicit
+overrides `UNHARNESS_OSC52=1` and `PI_CLIPBOARD_OSC52=1`. A unit test with a simulated macOS
+environment checks tool selection with each marker alone and the bytes
+emitted for a herdr pane. Delivery
+to a remote macOS herdr client remains unverified.
+
 ## Copying from the transcript
 
 Copying from the transcript (#152, `tui/rows.rs`, `tui/selection.rs`,
